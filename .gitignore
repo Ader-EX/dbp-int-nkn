@@ -38,3 +38,4 @@ local_uploads/
 uploads/
 
 .idea/
+backend/management.db

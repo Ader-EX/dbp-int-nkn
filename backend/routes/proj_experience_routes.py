@@ -22,14 +22,23 @@ def create_experience(
     data: ProjectExperienceCreate,
     db: Session = Depends(get_db), 
 ):
-    new_project = ProjectExperience(
-        **data.dict(),
-    )
-
+    new_project = ProjectExperience(**data.dict())
     db.add(new_project)
     db.commit()
     db.refresh(new_project)
-    return new_project
+    
+    # Get manager name
+    manager_name = None
+    if new_project.consulting_manager_id:
+        manager = db.query(ConsultingManager).filter(
+            ConsultingManager.id == new_project.consulting_manager_id
+        ).first()
+        manager_name = manager.name if manager else None
+    
+    return ProjectExperienceResponse(
+        **new_project.__dict__,
+        consulting_manager_name=manager_name
+    )
 
 @router.get("/", response_model=PaginatedResponseSchemas.PaginatedResponse[ProjectExperienceResponse])
 def get_experiences(
