@@ -1,9 +1,5 @@
 image: node:18
 
-# echo '📦 Updating backend venv...' && \
-            # cd backend && \
-            # /home/dbpporto/dbp-internal-app/backend/venv/bin/pip install -r requirements.txt && \
-
 pipelines:
   branches:
     master:
@@ -14,22 +10,23 @@ pipelines:
             - echo "🚀 Starting deployment to VPS..."
 
             # SSH into VPS and deploy
-            - ssh -o StrictHostKeyChecking=no root@31.97.67.209 "\
-                cd /home/dbpporto/dbp-internal-app && \
-                echo 'Pulling latest code...' && \
-                git pull && \
-                \
-                echo 'Restarting backend service...' && \
-                sudo systemctl restart dbp-backend && \
-                \
-                echo 'Building frontend...' && \
-                cd frontend && \
-                npm install && \
-                npm run build && \
-                \
-                echo 'Restarting PM2 frontend...' && \
-                pm2 restart dbp-frontend && \
-                pm2 save && \
-                \
-                echo 'complete!'"
-            
+            - |
+              ssh -o StrictHostKeyChecking=no root@31.97.67.209 << 'EOF'
+                cd /home/dbpporto/dbp-internal-app || exit 1
+                echo 'Pulling latest code...'
+                git pull
+                
+                echo 'Restarting backend service...'
+                sudo systemctl restart dbp-backend
+                
+                echo 'Building frontend...'
+                cd frontend
+                npm install
+                npm run build
+                
+                echo 'Restarting PM2 frontend...'
+                pm2 restart dbp-frontend
+                pm2 save
+                
+                echo '✅ Deployment complete!'
+              EOF
