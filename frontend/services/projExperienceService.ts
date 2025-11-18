@@ -12,6 +12,7 @@ export type ProjectExperience = {
   project_year: string;
   category: string;
   consulting_manager_id: number | null;
+  consulting_manager_name: number | null;
 };
 
 export type ProjectExperienceInput = {

@@ -31,7 +31,6 @@ def create_experience(
     db.refresh(new_project)
     return new_project
 
-
 @router.get("/", response_model=PaginatedResponseSchemas.PaginatedResponse[ProjectExperienceResponse])
 def get_experiences(
     skip: int = 0,
@@ -39,14 +38,21 @@ def get_experiences(
     search: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(ProjectExperience)
-
+    query = db.query(ProjectExperience).options(joinedload(ProjectExperience.consulting_manager))
     if search:
         query = query.filter(ProjectExperience.project_name.ilike(f"%{search}%"))
-
     total = query.count()
-    data = query.offset(skip).limit(limit).all()
-
+    experiences = query.offset(skip).limit(limit).all()
+    
+    
+    data = [
+        {
+            **exp.__dict__,
+            "consulting_manager_name": exp.consulting_manager.name if exp.consulting_manager else None
+        }
+        for exp in experiences
+    ]
+    
     return PaginatedResponseSchemas.PaginatedResponse(data=data, total=total)
 
 @router.get("/export/xlsx")

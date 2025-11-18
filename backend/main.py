@@ -76,6 +76,7 @@ async def startup_event():
 # -----------------------------------------------------------
 origins = [
     "http://localhost:3000",
+    "http://31.97.67.209:3200"
 ]
 
 app.add_middleware(

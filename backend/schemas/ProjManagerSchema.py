@@ -21,5 +21,6 @@ class ProjectExperienceUpdate(BaseModel):
 class ProjectExperienceResponse(ProjectExperienceBase):
     id: int
     consulting_manager_id: Optional[int]
+    consulting_manager_name: Optional[str]
     class Config:
         orm_mode = True

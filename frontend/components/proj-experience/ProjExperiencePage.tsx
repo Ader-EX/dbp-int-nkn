@@ -244,7 +244,7 @@ export default function ProjExperiencePage() {
           <TableCell>{u.project_name}</TableCell>
           <TableCell>{u.project_year}</TableCell>
           <TableCell>{u.category}</TableCell>
-          <TableCell>{u.consulting_manager_id ?? "-"}</TableCell>
+          <TableCell>{u.consulting_manager_name ?? "-"}</TableCell>
 
           <TableCell className="text-right">
             <DropdownMenu>
