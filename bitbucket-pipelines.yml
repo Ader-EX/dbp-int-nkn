@@ -14,22 +14,22 @@ pipelines:
             - echo "🚀 Starting deployment to VPS..."
 
             # SSH into VPS and deploy
-            - ssh -o StrictHostKeyChecking=no root@31.97.67.209 "
+            - ssh -o StrictHostKeyChecking=no root@31.97.67.209 "\
                 cd /home/dbpporto/dbp-internal-app && \
                 echo 'Pulling latest code...' && \
                 git pull && \
-
+                \
                 echo 'Restarting backend service...' && \
                 sudo systemctl restart dbp-backend && \
-
+                \
                 echo 'Building frontend...' && \
-                cd ../frontend && \
+                cd frontend && \
                 npm install && \
                 npm run build && \
-
+                \
                 echo 'Restarting PM2 frontend...' && \
                 pm2 restart dbp-frontend && \
                 pm2 save && \
-
-                echo 'complete!'
-              "
+                \
+                echo 'complete!'"
+            
