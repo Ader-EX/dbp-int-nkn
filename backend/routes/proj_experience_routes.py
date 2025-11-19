@@ -1,20 +1,59 @@
+import re
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session,joinedload
 from schemas import PaginatedResponseSchemas
 from models.ConsManager import ConsultingManager
 from models.ProjExperience import ProjectExperience
-from schemas.ProjManagerSchema import ProjectExperienceCreate, ProjectExperienceResponse, ProjectExperienceUpdate
+from schemas.ProjManagerSchema import ImportResult, ProjectExperienceCreate, ProjectExperienceResponse, ProjectExperienceUpdate
 from database import get_db
 from fastapi.responses import StreamingResponse
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from io import BytesIO
 from datetime import datetime
 
 
 router = APIRouter()
+from sqlalchemy import or_
 
+@router.get("/", response_model=PaginatedResponseSchemas.PaginatedResponse[ProjectExperienceResponse])
+def get_experiences(
+    skip: int = 0,
+    limit: int = 10,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(ProjectExperience).options(joinedload(ProjectExperience.consulting_manager))
+    
+    if search:
+        search_filter = f"%{search}%"
+        query = query.filter(
+            or_(
+                ProjectExperience.project_name.ilike(search_filter),
+                ProjectExperience.no_sales_order.ilike(search_filter),
+                ProjectExperience.customer_name.ilike(search_filter),
+                ProjectExperience.project_year.ilike(search_filter),
+                ProjectExperience.category.ilike(search_filter),
+                # To search in the related consulting_manager name:
+                ProjectExperience.consulting_manager.has(
+                    ConsultingManager.name.ilike(search_filter)
+                )
+            )
+        )
+    
+    total = query.count()
+    experiences = query.offset(skip).limit(limit).all()
+    
+    data = [
+        {
+            **exp.__dict__,
+            "consulting_manager_name": exp.consulting_manager.name if exp.consulting_manager else None
+        }
+        for exp in experiences
+    ]
+    
+    return PaginatedResponseSchemas.PaginatedResponse(data=data, total=total)
 
 
 @router.post("/", response_model=ProjectExperienceResponse)
@@ -39,30 +78,156 @@ def create_experience(
         **new_project.__dict__,
         consulting_manager_name=manager_name
     )
-
-@router.get("/", response_model=PaginatedResponseSchemas.PaginatedResponse[ProjectExperienceResponse])
-def get_experiences(
-    skip: int = 0,
-    limit: int = 10,
-    search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    
+@router.post("/import-excel")
+async def import_excel(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
 ):
-    query = db.query(ProjectExperience).options(joinedload(ProjectExperience.consulting_manager))
-    if search:
-        query = query.filter(ProjectExperience.project_name.ilike(f"%{search}%"))
-    total = query.count()
-    experiences = query.offset(skip).limit(limit).all()
+    """
+    Import project experiences from Excel file
+    Expected columns: projectName, SONumber, plantStart, customerName, projectManager, productType
+    """
     
+    # Validate file type
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(400, "Only Excel files (.xlsx, .xls) are allowed")
     
-    data = [
-        {
-            **exp.__dict__,
-            "consulting_manager_name": exp.consulting_manager.name if exp.consulting_manager else None
+    try:
+        # Read Excel file
+        contents = await file.read()
+        wb = load_workbook(BytesIO(contents))
+        ws = wb.active
+        
+        # Get headers from first row
+        headers = [cell.value for cell in ws[1]]
+        
+        # Validate required columns
+        required_columns = ["ProjectName", "SONumber", "PlantStart", "CustomerName", "ProjectManager", "ProductType"]
+        missing_columns = [col for col in required_columns if col not in headers]
+        
+        if missing_columns:
+            raise HTTPException(400, f"Missing required columns: {', '.join(missing_columns)}")
+        
+        # Get column indices
+        col_indices = {header: idx for idx, header in enumerate(headers)}
+        
+        # Track import results
+        success_count = 0
+        failed_records = []
+        
+        # Process each row (skip header)
+        for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            try:
+                # Extract values
+                project_name = row[col_indices["ProjectName"]]
+              
+                plant_start = row[col_indices["PlantStart"]]
+                customer_name = row[col_indices["CustomerName"]]
+                project_manager_name = row[col_indices["ProjectManager"]]
+                
+                so_number = str(row[col_indices["SONumber"]]).replace(",", "").strip()
+                product_type = str(row[col_indices["ProductType"]]).rstrip(', ')
+
+                # Skip empty rows
+                if not project_name or not so_number:
+                    continue
+
+                # Check for duplicate SO Number (now using the cleaned so_number)
+                existing_project = db.query(ProjectExperience).filter(
+                    ProjectExperience.no_sales_order == so_number
+                ).first()
+
+                if existing_project:
+                    continue
+                
+                # Extract year from plantStart (e.g., "Jun 30, 2025" -> "2025")
+                project_year = None
+                if plant_start:
+                    # Try to extract 4-digit year
+                    year_match = re.search(r'\b(20\d{2}|19\d{2})\b', str(plant_start))
+                    if year_match:
+                        project_year = year_match.group(1)
+                    else:
+                        failed_records.append({
+                            "row": row_idx,
+                            "reason": f"Invalid year format in plantStart: {plant_start}"
+                        })
+                        continue
+                
+                if not project_year:
+                    failed_records.append({
+                        "row": row_idx,
+                        "reason": "plantStart field is empty or invalid"
+                    })
+                    continue
+                
+                # Find consulting manager by name
+                consulting_manager_id = None
+                if project_manager_name:
+                    manager = db.query(ConsultingManager).filter(
+                        ConsultingManager.name == str(project_manager_name).strip()
+                    ).first()
+                    
+                    if not manager:
+                        failed_records.append({
+                            "row": row_idx,
+                            "reason": f"Consulting manager not found: {project_manager_name}"
+                        })
+                        continue
+                    
+                    consulting_manager_id = manager.id
+                
+                # Create new project experience
+                new_project = ProjectExperience(
+                    no_sales_order=str(so_number).strip(),
+                    customer_name=str(customer_name).strip(),
+                    project_name=str(project_name).strip(),
+                    project_year=project_year,
+                    category=str(product_type).strip() if product_type else "",
+                    consulting_manager_id=consulting_manager_id
+                )
+                
+                db.add(new_project)
+                success_count += 1
+                
+            except Exception as e:
+                failed_records.append({
+                    "row": row_idx,
+                    "reason": str(e)
+                })
+        
+        # Commit all successful records
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(500, f"Database error: {str(e)}")
+        
+        isSuccess = len(failed_records) < 1
+        
+        if not isSuccess:
+            raise HTTPException(400, {
+            "success": isSuccess,
+            "successful_imports": success_count,
+            "failed_imports": len(failed_records),
+            "failed_records": failed_records,
+            "message": f"Successfully imported {success_count} records. Failed: {len(failed_records)}"
+        })
+        return {
+            "success": isSuccess,
+            "successful_imports": success_count,
+            "failed_imports": len(failed_records),
+            "failed_records": failed_records,
+            "message": f"Successfully imported {success_count} records. Failed: {len(failed_records)}"
         }
-        for exp in experiences
-    ]
-    
-    return PaginatedResponseSchemas.PaginatedResponse(data=data, total=total)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error processing Excel file: {str(e)}")
+
+
 
 @router.get("/export/xlsx")
 def export_to_xlsx(

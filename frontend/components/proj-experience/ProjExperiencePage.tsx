@@ -10,6 +10,7 @@ import {
   Loader2,
   Search,
   Download,
+  Upload,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -44,21 +45,18 @@ import GlobalPaginationFunction from "@/components/pagination-global";
 import toast from "react-hot-toast";
 import { ProjectExperience, ProjectExperienceInput, projectExperienceService } from "@/services/projExperienceService";
 import ProjectExperienceForm from "./ProjExperienceForm";
-
-
-
+import CSVImportDialog from "../CSVImportDialog";
 
 export default function ProjExperiencePage() {
   const [users, setUsers] = useState<ProjectExperience[]>([]);
   const [total, setTotal] = useState(0);
-
   const [loading, setLoading] = useState(true);
+  const [importLoading, setImportLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,6 +85,10 @@ export default function ProjExperiencePage() {
   useEffect(() => {
     fetchUsers(page, searchTerm, rowsPerPage);
   }, [page, rowsPerPage]);
+
+  const handleImport = () => {
+    setIsImportOpen(true);
+  };
 
   const handleSearch = () => {
     setPage(1);
@@ -123,49 +125,68 @@ export default function ProjExperiencePage() {
       setEditing(null);
 
       await fetchUsers(page, searchTerm, rowsPerPage);
-    } catch (error : any) {
-      toast.error( error.detail || "Gagal menyimpan user");
+    } catch (error: any) {
+      toast.error(error.detail || "Gagal menyimpan user");
     } finally {
       setSubmitting(false);
     }
   };
 
   async function handleExport() {
-  try {
-    const response = await projectExperienceService.export();
-    const url = window.URL.createObjectURL(response.data);
-    const link = document.createElement("a");
-    link.href = url;
-    const fileName =
-      response.headers["content-disposition"]?.split("filename=")[1] ??
-      "export.xlsx";
-    link.setAttribute("download", fileName.replace(/"/g, ""));
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    toast.success("Data berhasil di-download");
-  } catch (err: any) {
-    toast.error(err.message || "Gagal melakukan export");
+    try {
+      const response = await projectExperienceService.export();
+      const url = window.URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      const fileName =
+        response.headers["content-disposition"]?.split("filename=")[1] ??
+        "export.xlsx";
+      link.setAttribute("download", fileName.replace(/"/g, ""));
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success("Data berhasil di-download");
+    } catch (err: any) {
+      toast.error(err.message || "Gagal melakukan export");
+    }
   }
-}
 
   return (
-    <div className="flex w-full flex-1">
-      <div className="flex flex-1 flex-col space-y-6">
+    <div className="flex w-full flex-1 min-w-0">
+      <div className="flex flex-1 flex-col space-y-4 md:space-y-6 min-w-0">
+        <CSVImportDialog
+          isOpen={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          onFileUpload={async (file: any) => {
+            setImportLoading(true);
+            try {
+              await projectExperienceService.uploadItem(file);
+              
+              toast.success("File berhasil diunggah");
+            } catch (error: any) {
+              const serverMsg = error.message || "File upload failed";
+              toast.error(serverMsg);
+            } finally {
+              setImportLoading(false);
+              fetchUsers(page, searchTerm, rowsPerPage);
+            }
+          }}
+        />
+
         <SidebarHeaderBar
           showToggle={true}
           title="Project Experience Management"
-          
           rightContent={
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={() => setIsDialogOpen(true)}>
+                <Button onClick={() => setIsDialogOpen(true)} className="w-full sm:w-auto">
                   <Plus className="mr-2 h-4 w-4" />
-                  Tambah Projek
+                  <span className="hidden sm:inline">Tambah Projek</span>
+                  <span className="sm:hidden">Tambah</span>
                 </Button>
               </DialogTrigger>
 
-              <DialogContent>
+              <DialogContent className="max-w-[95vw] sm:max-w-[425px] md:max-w-[600px]">
                 <DialogHeader>
                   <DialogTitle>
                     {editing ? "Edit Projek" : "Tambah Projek Baru"}
@@ -182,100 +203,121 @@ export default function ProjExperiencePage() {
           }
         />
 
-
-     
-            <div className="flex w-full justify-between space-x-2">
-              <div className="relative max-w-sm">
-                <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                <Input
-                  placeholder="Cari Project..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 w-full"
-                />
-              </div>
-              <div className="flex flex-row gap-2"></div>
-              <Button onClick={handleSearch} disabled={loading}>
-                <SearchIcon className="mr-2 h-4 w-4" /> Cari
-              </Button>
-               <Button variant={"outline"} onClick={handleExport} disabled={loading}>
-
-                <Download className="mr-2 h-4 w-4" /> Export XLSX
-              </Button>
-
-              
+        {/* Search and Action Buttons */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+          {/* Search Section */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-2">
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Cari Project..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="pl-7 w-full"
+              />
             </div>
-     
-        {/* Table */}
- <Table>
-  <TableHeader>
-    <TableRow>
-      <TableHead>ID</TableHead>
-      <TableHead>No Sales Order</TableHead>
-      <TableHead>Customer</TableHead>
-      <TableHead>Project Name</TableHead>
-      <TableHead>Year</TableHead>
-      <TableHead>Category</TableHead>
-      <TableHead>Consulting Manager</TableHead>
-      <TableHead className="text-right">Aksi</TableHead>
-    </TableRow>
-  </TableHeader>
+            <Button onClick={handleSearch} disabled={loading} className="w-full sm:w-auto">
+              <SearchIcon className="mr-2 h-4 w-4" /> Cari
+            </Button>
+          </div>
 
-  <TableBody>
-    {loading ? (
-      <TableRow>
-        <TableCell colSpan={8} className="text-center py-8">
-          <Loader2 className="animate-spin mx-auto h-6 w-6" />
-        </TableCell>
-      </TableRow>
-    ) : users.length === 0 ? (
-      <TableRow>
-        <TableCell colSpan={8} className="text-center py-8">
-          Tidak ada data
-        </TableCell>
-      </TableRow>
-    ) : (
-      users.map((u: ProjectExperience, index) => (
-        <TableRow key={index}>
-          <TableCell>{u.id}</TableCell>
-          <TableCell>{u.no_sales_order}</TableCell>
-          <TableCell>{u.customer_name}</TableCell>
-          <TableCell>{u.project_name}</TableCell>
-          <TableCell>{u.project_year}</TableCell>
-          <TableCell>{u.category}</TableCell>
-          <TableCell>{u.consulting_manager_name ?? "-"}</TableCell>
+          {/* Import/Export Buttons */}
+          <div className="flex gap-2">
+            <Button  
+                variant="outline" 
+              onClick={handleImport} 
+              disabled={loading}
+              className="flex-1 sm:flex-none"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">Import XLSX</span>
+              <span className="sm:hidden">Import</span>
+            </Button>
 
-          <TableCell className="text-right">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
+            <Button 
+          
+              onClick={handleExport} 
+              disabled={loading}
+              className="flex-1 sm:flex-none"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">Export XLSX</span>
+              <span className="sm:hidden">Export</span>
+            </Button>
+          </div>
+        </div>
 
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => openEdit(u)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit
-                </DropdownMenuItem>
+        {/* Table with proper scroll container */}
+        <div className="rounded-md border min-w-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="whitespace-nowrap">No Sales Order</TableHead>
+                  <TableHead className="whitespace-nowrap">Customer</TableHead>
+                  <TableHead className="whitespace-nowrap">Project Name</TableHead>
+                  <TableHead className="whitespace-nowrap">Year</TableHead>
+                  <TableHead className="whitespace-nowrap">Category</TableHead>
+                  <TableHead className="whitespace-nowrap">Consulting Manager</TableHead>
+                  <TableHead className="text-right whitespace-nowrap">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
 
-                <DropdownMenuItem
-                  className="text-red-600"
-                  onClick={() => handleDelete(u.id)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Hapus
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TableCell>
-        </TableRow>
-      ))
-    )}
-  </TableBody>
-</Table>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      <Loader2 className="animate-spin mx-auto h-6 w-6" />
+                    </TableCell>
+                  </TableRow>
+                ) : users.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      Tidak ada data
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  users.map((u: ProjectExperience, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="whitespace-nowrap">{u.no_sales_order}</TableCell>
+                      <TableCell className="whitespace-nowrap">{u.customer_name}</TableCell>
+                      <TableCell className="whitespace-nowrap">{u.project_name}</TableCell>
+                      <TableCell className="whitespace-nowrap">{u.project_year}</TableCell>
+                      <TableCell className="whitespace-nowrap">{u.category}</TableCell>
+                      <TableCell className="whitespace-nowrap">{u.consulting_manager_name ?? "-"}</TableCell>
 
+                      <TableCell className="text-right whitespace-nowrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => openEdit(u)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                              className="text-red-600"
+                              onClick={() => handleDelete(u.id)}
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Hapus
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
 
         <GlobalPaginationFunction
           page={page}

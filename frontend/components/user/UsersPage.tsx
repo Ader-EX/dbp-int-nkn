@@ -128,9 +128,9 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="flex w-full flex-1">
-      <div className="flex flex-1 flex-col space-y-6">
-        <SidebarHeaderBar
+    <div className="flex w-full flex-1 min-w-0">
+      <div className="flex flex-1 flex-col space-y-4 md:space-y-6 min-w-0">
+       <SidebarHeaderBar
           showToggle={true}
           title="User Management"
           
@@ -179,6 +179,8 @@ export default function UsersPage() {
             </div>
      
         {/* Table */}
+         <div className="rounded-md border min-w-0">
+          <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -240,6 +242,7 @@ export default function UsersPage() {
             )}
           </TableBody>
         </Table>
+        </div></div>
 
         <GlobalPaginationFunction
           page={page}

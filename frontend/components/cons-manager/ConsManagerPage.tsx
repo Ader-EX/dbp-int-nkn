@@ -130,8 +130,8 @@ export default function ConsultingManagerPage() {
   };
 
   return (
-    <div className="flex w-full flex-1">
-      <div className="flex flex-1 flex-col space-y-6">
+   <div className="flex w-full flex-1 min-w-0">
+      <div className="flex flex-1 flex-col space-y-4 md:space-y-6 min-w-0">
         <SidebarHeaderBar
           showToggle={true}
           title="Consulting Manager Management"
@@ -181,6 +181,11 @@ export default function ConsultingManagerPage() {
             </div>
      
         {/* Table */}
+           <div className="rounded-md border min-w-0">
+          <div className="overflow-x-auto">
+         
+
+        
         <Table>
           <TableHeader>
             <TableRow>
@@ -239,6 +244,8 @@ export default function ConsultingManagerPage() {
             )}
           </TableBody>
         </Table>
+          </div>
+          </div>
 
         <GlobalPaginationFunction
           page={page}

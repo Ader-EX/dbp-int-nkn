@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 class ProjectExperienceBase(BaseModel):
     no_sales_order: str
@@ -24,3 +24,9 @@ class ProjectExperienceResponse(ProjectExperienceBase):
     consulting_manager_name: Optional[str]
     class Config:
         orm_mode = True
+
+class ImportResult(BaseModel):
+    successful_imports: int
+    failed_imports: int
+    message : str
+  
