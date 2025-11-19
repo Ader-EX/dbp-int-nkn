@@ -15,7 +15,7 @@ from datetime import datetime
 
 
 router = APIRouter()
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 @router.get("/", response_model=PaginatedResponseSchemas.PaginatedResponse[ProjectExperienceResponse])
 def get_experiences(
@@ -115,33 +115,40 @@ async def import_excel(
         # Track import results
         success_count = 0
         failed_records = []
+        skipped_duplicates = []
         
         # Process each row (skip header)
         for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
             try:
                 # Extract values
                 project_name = row[col_indices["ProjectName"]]
-              
                 plant_start = row[col_indices["PlantStart"]]
                 customer_name = row[col_indices["CustomerName"]]
                 project_manager_name = row[col_indices["ProjectManager"]]
                 
-                so_number = str(row[col_indices["SONumber"]]).replace(",", "").strip()
-                product_type = str(row[col_indices["ProductType"]]).rstrip(', ')
+                
+                so_number_raw = row[col_indices["SONumber"]]
+                if so_number_raw is None:
+                    continue
+                    
+                so_number = str(so_number_raw).replace(",", "").strip()
+                product_type = str(row[col_indices["ProductType"]]).rstrip(', ') if row[col_indices["ProductType"]] else ""
 
-                # Skip empty rows
                 if not project_name or not so_number:
                     continue
 
-                # Check for duplicate SO Number (now using the cleaned so_number)
                 existing_project = db.query(ProjectExperience).filter(
-                    ProjectExperience.no_sales_order == so_number
+                    func.lower(func.trim(ProjectExperience.no_sales_order)) == so_number.lower()
                 ).first()
 
                 if existing_project:
+                    skipped_duplicates.append({
+                        "row": row_idx,
+                        "so_number": so_number,
+                        "reason": "Duplicate SO Number already exists in database"
+                    })
                     continue
                 
-                # Extract year from plantStart (e.g., "Jun 30, 2025" -> "2025")
                 project_year = None
                 if plant_start:
                     # Try to extract 4-digit year
@@ -180,11 +187,11 @@ async def import_excel(
                 
                 # Create new project experience
                 new_project = ProjectExperience(
-                    no_sales_order=str(so_number).strip(),
-                    customer_name=str(customer_name).strip(),
+                    no_sales_order=so_number,
+                    customer_name=str(customer_name).strip() if customer_name else "",
                     project_name=str(project_name).strip(),
                     project_year=project_year,
-                    category=str(product_type).strip() if product_type else "",
+                    category=product_type,
                     consulting_manager_id=consulting_manager_id
                 )
                 
@@ -206,21 +213,20 @@ async def import_excel(
         
         isSuccess = len(failed_records) < 1
         
-        if not isSuccess:
-            raise HTTPException(400, {
+        response_data = {
             "success": isSuccess,
             "successful_imports": success_count,
             "failed_imports": len(failed_records),
+            "skipped_duplicates": len(skipped_duplicates),
             "failed_records": failed_records,
-            "message": f"Successfully imported {success_count} records. Failed: {len(failed_records)}"
-        })
-        return {
-            "success": isSuccess,
-            "successful_imports": success_count,
-            "failed_imports": len(failed_records),
-            "failed_records": failed_records,
-            "message": f"Successfully imported {success_count} records. Failed: {len(failed_records)}"
+            "duplicate_records": skipped_duplicates,
+            "message": f"Successfully imported {success_count} records. Failed: {len(failed_records)}. Skipped duplicates: {len(skipped_duplicates)}"
         }
+        
+        if not isSuccess:
+            raise HTTPException(400, response_data)
+            
+        return response_data
         
     except HTTPException:
         raise
