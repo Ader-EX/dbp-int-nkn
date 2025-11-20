@@ -97,7 +97,7 @@ const CSVImportDialog = ({
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <div className="flex items-center justify-between">
-                        <DialogTitle>CSV Import Data</DialogTitle>
+                        <DialogTitle>XSLX Import Data</DialogTitle>
                     </div>
                 </DialogHeader>
 
@@ -126,8 +126,9 @@ const CSVImportDialog = ({
 
                             <div className="space-y-1">
                                 <p className="text-sm font-medium text-gray-900">
-                                    Masukkan file .CSV Anda ke sini
+                                    Masukkan file .XLSX Anda ke sini  ()
                                 </p>
+                                <p>Expected columns: ProjectName, SONumber, PlantStart, CustomerName, ProjectManager, ProductType (case sensitive)</p>
                                 <p className="text-sm text-gray-500">
                                     atau klik untuk memilih file
                                 </p>

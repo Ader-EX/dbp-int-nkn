@@ -74,7 +74,7 @@ export default function ProjExperiencePage() {
       setUsers(response.data || []);
       setTotal(response.total || 0);
     } catch (error) {
-      toast.error("Gagal memuat data user");
+      toast.error("Gagal memuat data");
       setUsers([]);
       setTotal(0);
     } finally {
@@ -104,9 +104,9 @@ export default function ProjExperiencePage() {
     try {
       await projectExperienceService.delete(id);
       await fetchUsers(page, searchTerm, rowsPerPage);
-      toast.success("User berhasil dihapus!");
+      toast.success("Entry berhasil dihapus!");
     } catch (error) {
-      toast.error("Gagal menghapus user");
+      toast.error("Gagal menghapus Entry");
     }
   };
 
@@ -126,7 +126,7 @@ export default function ProjExperiencePage() {
 
       await fetchUsers(page, searchTerm, rowsPerPage);
     } catch (error: any) {
-      toast.error(error.detail || "Gagal menyimpan user");
+      toast.error(error.detail || "Gagal menyimpan Entry");
     } finally {
       setSubmitting(false);
     }
@@ -171,6 +171,7 @@ export default function ProjExperiencePage() {
               fetchUsers(page, searchTerm, rowsPerPage);
             }
           }}
+          isUploading={importLoading}
         />
 
         <SidebarHeaderBar

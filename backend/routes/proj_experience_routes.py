@@ -86,23 +86,19 @@ async def import_excel(
 ):
     """
     Import project experiences from Excel file
-    Expected columns: projectName, SONumber, plantStart, customerName, projectManager, productType
+    Expected columns: ProjectName, SONumber, PlantStart, CustomerName, ProjectManager, ProductType
     """
     
-    # Validate file type
     if not file.filename.endswith(('.xlsx', '.xls')):
         raise HTTPException(400, "Only Excel files (.xlsx, .xls) are allowed")
     
     try:
-        # Read Excel file
         contents = await file.read()
         wb = load_workbook(BytesIO(contents))
         ws = wb.active
         
-        # Get headers from first row
         headers = [cell.value for cell in ws[1]]
         
-        # Validate required columns
         required_columns = ["ProjectName", "SONumber", "PlantStart", "CustomerName", "ProjectManager", "ProductType"]
         missing_columns = [col for col in required_columns if col not in headers]
         
@@ -151,7 +147,6 @@ async def import_excel(
                 
                 project_year = None
                 if plant_start:
-                    # Try to extract 4-digit year
                     year_match = re.search(r'\b(20\d{2}|19\d{2})\b', str(plant_start))
                     if year_match:
                         project_year = year_match.group(1)
@@ -169,7 +164,6 @@ async def import_excel(
                     })
                     continue
                 
-                # Find consulting manager by name
                 consulting_manager_id = None
                 if project_manager_name:
                     manager = db.query(ConsultingManager).filter(
@@ -185,7 +179,6 @@ async def import_excel(
                     
                     consulting_manager_id = manager.id
                 
-                # Create new project experience
                 new_project = ProjectExperience(
                     no_sales_order=so_number,
                     customer_name=str(customer_name).strip() if customer_name else "",
