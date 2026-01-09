@@ -1,4 +1,5 @@
 import requests
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session,joinedload
@@ -57,9 +58,8 @@ def get_experiences(
     return PaginatedResponseSchemas.PaginatedResponse(data=data, total=total)
 
 
-
 @router.post("/grafana/alert", status_code=200)
-async def grafana_alert_catcher(payload: GrafanaAlert, request: Request):
+async def grafana_alert_catcher(payload: GrafanaAlert):
     """
     Receives Grafana webhook alerts and forwards them to WhatsApp via MaxChat
     """
@@ -95,8 +95,8 @@ async def grafana_alert_catcher(payload: GrafanaAlert, request: Request):
     }
 
     try:
-        res = requests.get(
-            f"https://core.maxchat.id/mii-project/api/send",
+        res = requests.post(  # Changed from GET to POST
+            "https://core.maxchat.id/mii-project/api/send",
             json=maxchat_payload,
             timeout=10
         )
@@ -114,7 +114,6 @@ async def grafana_alert_catcher(payload: GrafanaAlert, request: Request):
         "status": "sent",
         "alert": alert_name
     }
-
 
 
 @router.post("/", response_model=ProjectExperienceResponse)
@@ -208,7 +207,7 @@ async def import_excel(
                 
                 project_year = None
                 if plant_start:
-                    year_match = requests.search(r'\b(20\d{2}|19\d{2})\b', str(plant_start))
+                    year_match = re.search(r'\b(20\d{2}|19\d{2})\b', str(plant_start))
                     if year_match:
                         project_year = year_match.group(1)
                     else:

@@ -47,6 +47,9 @@ def custom_openapi():
 
     for path in openapi_schema["paths"]:
         for method in openapi_schema["paths"][path]:
+          
+            if path == "/project-experience/grafana/alert" and method == "post":
+                continue
             if "security" not in openapi_schema["paths"][path][method]:
                 openapi_schema["paths"][path][method]["security"] = [{"BearerAuth": []}]
     
