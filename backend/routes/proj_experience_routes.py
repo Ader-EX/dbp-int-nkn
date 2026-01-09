@@ -95,14 +95,18 @@ async def grafana_alert_catcher(payload: GrafanaAlert):
     }
 
     try:
-        res = requests.post(  # Changed from GET to POST
+        # https://core.maxchat.id/mii-project/api/send?to=1231231231231&type=text&text=1231
+       res = requests.get(
             "https://core.maxchat.id/mii-project/api/send",
-            json=maxchat_payload,
+            params=maxchat_payload,
+            headers={
+                "Authorization": "Bearer CXkHaNBBOLkUiQGG"
+            },
             timeout=10
         )
 
-        if res.status_code >= 400:
-            raise Exception(res.text)
+       if res.status_code >= 400:
+                raise Exception(res.text)
 
     except Exception as e:
         return {
