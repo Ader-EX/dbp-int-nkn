@@ -1,3 +1,4 @@
+from zoneinfo import ZoneInfo
 import requests
 import re
 from typing import Optional
@@ -64,7 +65,10 @@ async def grafana_alert_catcher(payload: GrafanaAlert):
     Receives Grafana webhook alerts and forwards them to WhatsApp via MaxChat
     """
 
+    print(f"[{datetime.utcnow()}] Received Grafana webhook")
+    
     if not payload.alerts:
+        print("No alerts in payload")
         return {"status": "ignored", "reason": "no alerts"}
 
     alert = payload.alerts[0]  
@@ -77,8 +81,7 @@ async def grafana_alert_catcher(payload: GrafanaAlert):
     summary = annotations.get("summary", "No summary provided")
 
     status_text = payload.status.upper()
-    now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
-
+    now = datetime.now(ZoneInfo("Asia/Jakarta")).strftime("%Y-%m-%d %H:%M:%S WIB")
     message = (
         f"🚨 *ALERT: {alert_name}*\n"
         f"🖥 Instance: {instance}\n"
@@ -102,7 +105,7 @@ async def grafana_alert_catcher(payload: GrafanaAlert):
             headers={
                 "Authorization": "Bearer CXkHaNBBOLkUiQGG"
             },
-            timeout=10
+            timeout=1000
         )
 
        if res.status_code >= 400:
