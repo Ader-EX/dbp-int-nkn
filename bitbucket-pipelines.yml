@@ -16,6 +16,9 @@ pipelines:
                 echo 'Pulling latest code...'
                 git pull
                 
+                echo 'Updating Python dependencies...'
+                /home/dbpporto/dbp-internal-app/backend/venv/bin/pip install -r requirements.txt
+
                 echo 'Restarting backend service...'
                 sudo systemctl restart dbp-backend
                 
