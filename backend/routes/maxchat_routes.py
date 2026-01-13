@@ -16,7 +16,7 @@ router = APIRouter()
 @router.post("/", response_model=MaxChatAccountResponse)
 def create_account(data: MaxChatAccountCreate, db: Session = Depends(get_db)):
     """Create a new MaxChat account"""
-    # Check if URL already exists
+    
     existing = db.query(MaxChatAccounts).filter_by(maxchat_url=data.maxchat_url).first()
     if existing:
         raise HTTPException(400, "MaxChat URL already exists")
@@ -34,7 +34,6 @@ def get_accounts(
     search: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """Get all MaxChat accounts with pagination and search"""
     query = db.query(MaxChatAccounts)
     
     if search:

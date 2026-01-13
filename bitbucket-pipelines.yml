@@ -17,12 +17,14 @@ pipelines:
                 git pull
                 
                 echo 'Updating Python dependencies...'
-                /home/dbpporto/dbp-internal-app/backend/venv/bin/pip install -r requirements.txt
+                cd backend
+                /home/dbpporto/dbp-internal-app/backend install -r requirements.txt
 
                 echo 'Restarting backend service...'
                 sudo systemctl restart dbp-backend
                 
                 echo 'Building frontend...'
+                cd ..
                 cd frontend
                 npm install
                 npm run build
