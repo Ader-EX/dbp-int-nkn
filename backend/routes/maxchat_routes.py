@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.params import Param
 import httpx
 from sqlalchemy.orm import Session
+from sqlalchemy import func, case
 from models.GrafanaAlert import GrafanaAlert, MaxChatAccounts
 from schemas.MaxChatSchema import MaxChatAccountCreate, MaxChatAccountResponse, MaxChatAccountUpdate
 from schemas.PaginatedResponseSchemas import PaginatedResponse
@@ -58,7 +59,11 @@ async def grafana_alert_catcher(
     print(f"[{datetime.utcnow()}] Received Grafana webhook")
     
     account = db.query(MaxChatAccounts).order_by(
-        MaxChatAccounts.last_used_at.asc().nullsfirst()
+    case(
+        (MaxChatAccounts.last_used_at.is_(None), 0),
+        else_=1
+    ),
+    MaxChatAccounts.last_used_at.asc()
     ).first()
     
     if not account:
@@ -159,8 +164,12 @@ async def grafana_alert_catcher(
 def get_next_account(db: Session = Depends(get_db)):
     """Get the next account in round-robin order (least recently used)"""
     account = db.query(MaxChatAccounts).order_by(
-        MaxChatAccounts.last_used_at.asc().nullsfirst()
-    ).first()
+    case(
+        (MaxChatAccounts.last_used_at.is_(None), 0),
+        else_=1
+    ),
+    MaxChatAccounts.last_used_at.asc()
+).first()
     
     if not account:
         raise HTTPException(404, "No MaxChat accounts available")
