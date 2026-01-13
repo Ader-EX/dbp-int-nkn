@@ -1,5 +1,6 @@
 from zoneinfo import ZoneInfo
 import requests
+import httpx
 import re
 from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
@@ -60,7 +61,7 @@ def get_experiences(
 
 
 @router.post("/grafana/alert", status_code=200)
-async def grafana_alert_catcher(payload: GrafanaAlert):
+async def grafana_alert_catcher(payload: GrafanaAlert, to : str = "6289670132949-1565827904@g.us" , a : str =  "CXkHaNBBOLkUiQGG" ):
     """
     Receives Grafana webhook alerts and forwards them to WhatsApp via MaxChat
     """
@@ -91,36 +92,26 @@ async def grafana_alert_catcher(payload: GrafanaAlert):
     )
 
     maxchat_payload = {
-        "to": "6289670132949-1565827904@g.us",
+        "to": to,
         "type": "text",
         "text": message,
-        "access_token": "CXkHaNBBOLkUiQGG"
+        "access_token": a
     }
 
     try:
-        # https://core.maxchat.id/mii-project/api/send?to=1231231231231&type=text&text=1231
-       res = requests.get(
-            "https://core.maxchat.id/mii-project/api/send",
-            params=maxchat_payload,
-            headers={
-                "Authorization": "Bearer CXkHaNBBOLkUiQGG"
-            },
-            timeout=1000
-        )
-
-       if res.status_code >= 400:
-                raise Exception(res.text)
+            async with httpx.AsyncClient() as client:
+                res = await client.get(
+                    "https://core.maxchat.id/mii-project/api/send",
+                    params=maxchat_payload,
+                    headers={"Authorization": f"Bearer {a}"},
+                    timeout=10.0  # Reasonable timeout
+                )
+                res.raise_for_status() # Automatically raises exception for 4xx/5xx
 
     except Exception as e:
-        return {
-            "status": "error",
-            "message": str(e)
-        }
+            return {"status": "error", "message": str(e)}
 
-    return {
-        "status": "sent",
-        "alert": alert_name
-    }
+    return {"status": "sent", "alert": alert_name}
 
 
 @router.post("/", response_model=ProjectExperienceResponse)
