@@ -49,20 +49,6 @@ def get_accounts(
     return PaginatedResponse(data=data, total=total)
 
 
-
-import httpx
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from models.GrafanaAlert import GrafanaAlert
-from models.GrafanaAlert import MaxChatAccounts
-from schemas.MaxChatSchema import MaxChatAccountResponse
-from database import get_db
-
-router = APIRouter()
-
 @router.post("/alert", status_code=200)
 async def grafana_alert_catcher(
     payload: GrafanaAlert,
