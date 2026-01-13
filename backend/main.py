@@ -13,6 +13,8 @@ from dependencies import verify_access_token
 from routes import (
     user_routes,
     cons_manager_routes,
+    maxchat_routes,
+
     proj_experience_routes
 )
 
@@ -107,6 +109,14 @@ app.include_router(
     user_routes.router,
     prefix="/users",
     tags=["Users"],
+    # dependencies=[Depends(verify_access_token)]
+)
+
+
+app.include_router(
+    maxchat_routes.router,
+    prefix="/maxchat",
+    tags=["Maxchat"],
     # dependencies=[Depends(verify_access_token)]
 )
 
