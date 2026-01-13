@@ -99,19 +99,37 @@ async def grafana_alert_catcher(payload: GrafanaAlert, to : str = "6289670132949
     }
 
     try:
-            async with httpx.AsyncClient() as client:
-                res = await client.get(
-                    "https://core.maxchat.id/mii-project/api/send",
-                    params=maxchat_payload,
-                    headers={"Authorization": f"Bearer {a}"},
-                    timeout=10.0  # Reasonable timeout
-                )
-                res.raise_for_status() # Automatically raises exception for 4xx/5xx
-
+        async with httpx.AsyncClient() as client:
+            res = await client.get(
+                "https://core.maxchat.id/mii-project/api/send",
+                params=maxchat_payload,
+                headers={"Authorization": f"Bearer {a}"},
+                timeout=30.0
+            )
+            res.raise_for_status()
+            
+            response_data = res.json()
+            
+            if response_data.get("status") == "error":
+                error_msg = response_data.get("message", "Unknown error from MaxChat")
+                print(f"MaxChat API error: {error_msg}")
+                return {"status": "error", "message": f"MaxChat error: {error_msg}"}
+            
+            msg_status = response_data.get("status", "unknown")
+            msg_id = response_data.get("id", "no-id")
+            print(f"Message queued successfully: {msg_id} (status: {msg_status})")
+            
+    except httpx.HTTPStatusError as e:
+        print(f"HTTP error: {e.response.status_code} - {e.response.text}")
+        return {"status": "error", "message": f"HTTP {e.response.status_code}"}
+    except ValueError as e:  # JSON parsing error
+        print(f"Invalid JSON response: {res.text}")
+        return {"status": "error", "message": "Invalid response from MaxChat"}
     except Exception as e:
-            return {"status": "error", "message": str(e)}
+        print(f"Unexpected error: {type(e).__name__} - {str(e)}")
+        return {"status": "error", "message": str(e) or "Unknown error"}
 
-    return {"status": "sent", "alert": alert_name}
+    return {"status": "sent", "alert": alert_name, "message_id": response_data.get("id")}
 
 
 @router.post("/", response_model=ProjectExperienceResponse)
