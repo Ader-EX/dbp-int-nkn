@@ -81,7 +81,8 @@ async def startup_event():
 # -----------------------------------------------------------
 origins = [
     "http://localhost:3000",
-    "http://31.97.67.209:3200"
+    "http://31.97.67.209:3200",
+    "https://resource.dbp-mii.co.id"
 ]
 
 app.add_middleware(

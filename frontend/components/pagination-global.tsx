@@ -6,7 +6,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {Button} from "@/components/ui/button";
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import {ChevronLeft, ChevronRight, ChevronLast, ChevronFirst} from "lucide-react";
 import React from "react";
 
 type GlobalPaginationInt = {
@@ -53,6 +53,14 @@ const GlobalPaginationFunction = ({
         <span className="text-sm text-muted-foreground">
           Halaman {page} dari {totalPages} ({total} total)
         </span>
+         <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(1)}
+                        disabled={page === 1}
+                    >
+                        <ChevronFirst  className="h-4 w-4"/>
+                    </Button>
                     <Button
                         variant="outline"
                         size="sm"
@@ -61,6 +69,7 @@ const GlobalPaginationFunction = ({
                     >
                         <ChevronLeft className="h-4 w-4"/>
                     </Button>
+                    
                     <Button
                         variant="outline"
                         size="sm"
@@ -68,6 +77,14 @@ const GlobalPaginationFunction = ({
                         disabled={page === totalPages || totalPages === 0}
                     >
                         <ChevronRight className="h-4 w-4"/>
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(totalPages)}
+                        disabled={page === totalPages || totalPages === 0}
+                    >
+                        <ChevronLast  className="h-4 w-4"/>
                     </Button>
                 </div>
             }
