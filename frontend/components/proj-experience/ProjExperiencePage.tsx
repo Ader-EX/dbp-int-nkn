@@ -46,6 +46,7 @@ import toast from "react-hot-toast";
 import { ProjectExperience, ProjectExperienceInput, projectExperienceService } from "@/services/projExperienceService";
 import ProjectExperienceForm from "./ProjExperienceForm";
 import CSVImportDialog from "../CSVImportDialog";
+import { renderSortIcon } from "@/lib/utils";
 
 export default function ProjExperiencePage() {
   const [users, setUsers] = useState<ProjectExperience[]>([]);
@@ -59,16 +60,20 @@ export default function ProjExperiencePage() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [sortBy, setSortBy] = useState("project_name");
+  const [orderBy, setOrderBy] = useState<"asc" | "desc">("desc");
 
   const totalPages = Math.ceil(total / rowsPerPage);
 
-  const fetchUsers = async (pageNumber: number, query: string, limit: number) => {
+  const fetchUsers = async (pageNumber: number, query: string, limit: number, sort: string = sortBy, order: string = orderBy) => {
     setLoading(true);
     try {
       const response = await projectExperienceService.getAll({
         skip: (pageNumber - 1) * limit,
         limit,
         search: query,
+        sortBy: sort,
+        orderBy: order,
       });
 
       setUsers(response.data || []);
@@ -83,8 +88,8 @@ export default function ProjExperiencePage() {
   };
 
   useEffect(() => {
-    fetchUsers(page, searchTerm, rowsPerPage);
-  }, [page, rowsPerPage]);
+    fetchUsers(page, searchTerm, rowsPerPage, sortBy, orderBy);
+  }, [page, rowsPerPage, sortBy, orderBy]);
 
   const handleImport = () => {
     setIsImportOpen(true);
@@ -92,8 +97,24 @@ export default function ProjExperiencePage() {
 
   const handleSearch = () => {
     setPage(1);
-    fetchUsers(1, searchTerm, rowsPerPage);
+    fetchUsers(1, searchTerm, rowsPerPage, sortBy, orderBy);
   };
+
+  const handleSort = (column: string) => {
+    let newOrderBy = orderBy;
+    let newSortBy = sortBy;
+    if (sortBy === column) {
+      newOrderBy = orderBy === "asc" ? "desc" : "asc";
+      setOrderBy(newOrderBy);
+    } else {
+      newSortBy = column;
+      newOrderBy = "asc";
+      setSortBy(newSortBy);
+      setOrderBy(newOrderBy);
+    }
+    fetchUsers(page, searchTerm, rowsPerPage, newSortBy, newOrderBy);
+  };
+
 
   const openEdit = (user: ProjectExperienceInput) => {
     setEditing(user);
@@ -255,12 +276,29 @@ export default function ProjExperiencePage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="whitespace-nowrap">No Sales Order</TableHead>
-                  <TableHead className="whitespace-nowrap">Customer</TableHead>
-                  <TableHead className="whitespace-nowrap">Project Name</TableHead>
-                  <TableHead className="whitespace-nowrap">Year</TableHead>
-                  <TableHead className="whitespace-nowrap">Category</TableHead>
-                  <TableHead className="whitespace-nowrap">Consulting Manager</TableHead>
+                 <TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("no_sales_order")}>
+  <div className="flex w-full justify-between">No Sales Order <span>{renderSortIcon("no_sales_order", sortBy, orderBy)}</span></div>
+</TableHead>
+
+<TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("customer_name")}>
+  <div className="flex w-full justify-between">Customer <span>{renderSortIcon("customer_name", sortBy, orderBy)}</span></div>
+</TableHead>
+
+<TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("project_name")}>
+  <div className="flex w-full justify-between">Project Name <span>{renderSortIcon("project_name", sortBy, orderBy)}</span></div>
+</TableHead>
+
+<TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("project_year")}>
+  <div className="flex w-full justify-between">Year <span>{renderSortIcon("project_year", sortBy, orderBy)}</span></div>
+</TableHead>
+
+<TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("category")}>
+  <div className="flex w-full justify-between">Category <span>{renderSortIcon("category", sortBy, orderBy)}</span></div>
+</TableHead>
+
+<TableHead className="whitespace-nowrap cursor-pointer select-none hover:bg-muted/50 transition-colors" onClick={() => handleSort("consulting_manager_id")}>
+  <div className="flex w-full justify-between">Consulting Manager <span>{renderSortIcon("consulting_manager_id", sortBy, orderBy)}</span></div>
+</TableHead>
                   <TableHead className="text-right whitespace-nowrap">Aksi</TableHead>
                 </TableRow>
               </TableHeader>

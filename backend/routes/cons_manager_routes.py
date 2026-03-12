@@ -25,12 +25,20 @@ def get_managers(
     skip: int = 0,
     limit: int = 10,
     search: Optional[str] = None,
+    sortBy: Optional[str] = "id",
+    orderBy: Optional[str] = "desc",
     db: Session = Depends(get_db)
 ):
     query = db.query(ConsultingManager)
 
     if search:
         query = query.filter(ConsultingManager.name.ilike(f"%{search}%"))
+
+    data_sorted = getattr(ConsultingManager, sortBy, ConsultingManager.id)
+    if orderBy == "asc":
+        query = query.order_by(data_sorted.asc())
+    else:
+        query = query.order_by(data_sorted.desc())
 
     total = query.count()
     data = query.offset(skip).limit(limit).all()

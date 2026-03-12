@@ -111,12 +111,20 @@ def get_users(
     skip: int = 0,
     limit: int = 50,
     search: Optional[str] = None,
+    sortBy: Optional[str] = "id",
+    orderBy: Optional[str] = "desc",
     db: Session = Depends(get_db)
 ):
     query = db.query(User)
 
     if search:
         query = query.filter(User.username.ilike(f"%{search}%"))
+
+    data_sorted = getattr(User, sortBy, User.id)
+    if orderBy == "asc":
+        query = query.order_by(data_sorted.asc())
+    else:
+        query = query.order_by(data_sorted.desc())
 
     total = query.count()
     data = query.offset(skip).limit(limit).all()

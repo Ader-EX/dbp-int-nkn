@@ -113,12 +113,12 @@ app.include_router(
 )
 
 
-app.include_router(
-    maxchat_routes.router,
-    prefix="/maxchat",
-    tags=["Maxchat"],
-    # dependencies=[Depends(verify_access_token)]
-)
+# app.include_router(
+#     maxchat_routes.router,
+#     prefix="/maxchat",
+#     tags=["Maxchat"],
+#     # dependencies=[Depends(verify_access_token)]
+# )
 
 
 app.include_router(

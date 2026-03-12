@@ -18,7 +18,7 @@ export const formatMoney = (
   amount: number | null | undefined,
   currency: string = "IDR",
   locale: string = "id-ID",
-  mode: FormatMoneyMode = "symbol"
+  mode: FormatMoneyMode = "symbol",
 ): string => {
   const numberAmount = Number(amount ?? 0);
 
@@ -49,6 +49,15 @@ const roleNumberMap: Record<string, UserRoleType> = {
   "2": UserRoleType.ALL,
   "3": UserRoleType.ADMIN,
   "4": UserRoleType.SUPERVISOR,
+};
+
+export const renderSortIcon = (
+  column: string,
+  sortBy: string,
+  orderBy: string,
+) => {
+  if (sortBy !== column) return "  ↕";
+  return orderBy === "asc" ? " ↑" : " ↓";
 };
 
 export const getRole = (): UserRoleType | undefined => {
@@ -101,7 +110,7 @@ export const formatDateForAPIWithDateFns = (date: Date): string => {
 };
 
 export const safeFormatDateForAPI = (
-  date?: Date | null
+  date?: Date | null,
 ): string | undefined => {
   if (!date) return undefined;
   return formatDateForAPI(date);

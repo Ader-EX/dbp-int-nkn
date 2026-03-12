@@ -26,6 +26,8 @@ def get_experiences(
     skip: int = 0,
     limit: int = 10,
     search: Optional[str] = None,
+    sortBy : Optional[str]= ProjectExperience.project_name,
+    orderBy : Optional[str]= "desc",
     db: Session = Depends(get_db)
 ):
     query = db.query(ProjectExperience).options(joinedload(ProjectExperience.consulting_manager))
@@ -45,7 +47,14 @@ def get_experiences(
                 )
             )
         )
+
+    data_sorted= getattr(ProjectExperience, sortBy,ProjectExperience.project_name )
     
+    if orderBy == "asc":
+        query = query.order_by(data_sorted.asc())
+    else:
+        query = query.order_by(data_sorted.desc())
+
     total = query.count()
     experiences = query.offset(skip).limit(limit).all()
     
