@@ -1,4 +1,4 @@
-ve### Setup 18/11/2025
+### Setup 18/11/2025
 
 1. Clone the repository:
 
